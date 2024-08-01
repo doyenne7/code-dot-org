@@ -143,7 +143,7 @@ describe('RubricSettings', () => {
     levelName: 'Test Blah Blah Blah',
   };
 
-  it('displays Section selector', () => {
+  it('displays Section selector', async () => {
     stubFetchEvalStatusForAll(ready);
     stubFetchTeacherEvaluations(evals);
 
@@ -157,6 +157,10 @@ describe('RubricSettings', () => {
         />
       </Provider>
     );
+
+    // Perform fetches and re-render
+    await wait();
+    wrapper.update();
 
     expect(wrapper.find('SectionSelector').length).to.equal(1);
   });
@@ -422,7 +426,7 @@ describe('RubricSettings', () => {
     sendEventSpy.restore();
   });
 
-  it('displays the AI enable toggle', () => {
+  it('displays the AI enable toggle', async () => {
     stubFetchEvalStatusForAll(ready);
     stubFetchTeacherEvaluations(evals);
 
@@ -437,11 +441,13 @@ describe('RubricSettings', () => {
       </Provider>
     );
 
+    await wait();
+
     const input = screen.getByRole('checkbox', {name: i18n.useAiFeatures()});
     expect(input.checked).to.be.true;
   });
 
-  it('ensures the AI enable toggle represents the current value of the AI disabled user setting', () => {
+  it('ensures the AI enable toggle represents the current value of the AI disabled user setting', async () => {
     stubFetchEvalStatusForAll(ready);
     stubFetchTeacherEvaluations(evals);
 
@@ -458,6 +464,8 @@ describe('RubricSettings', () => {
         />
       </Provider>
     );
+
+    await wait();
 
     const input = screen.getByRole('checkbox', {name: i18n.useAiFeatures()});
     expect(input.checked).to.be.false;
@@ -477,6 +485,8 @@ describe('RubricSettings', () => {
         />
       </Provider>
     );
+
+    await wait();
 
     // Let's stub out setting the field via UserPreferences
     const setStub = sinon.stub(
