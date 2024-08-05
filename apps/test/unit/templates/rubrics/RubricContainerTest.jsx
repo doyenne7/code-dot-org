@@ -344,30 +344,37 @@ describe('RubricContainer', () => {
     );
   });
 
+  // When not suppressed, this test produces the following console.errors:
   // Warning: An update to RubricContainer inside a test was not wrapped in act(...).
   // Warning: Can't perform a React state update on an unmounted component.
-  // it('does not show a button for running analysis if AI is not enabled for level', async () => {
-  //   stubFetchEvalStatusForUser({});
-  //   stubFetchEvalStatusForAll({});
-  //   stubFetchAiEvaluations({});
-  //   stubFetchTeacherEvaluations(noEvals);
-  //   stubFetchTourStatus({seen: true});
-  //
-  //   const {queryByText} = render(
-  //     <Provider store={store}>
-  //       <RubricContainer
-  //         rubric={defaultRubric}
-  //         studentLevelInfo={defaultStudentInfo}
-  //         teacherHasEnabledAi={false}
-  //         currentLevelName={'test_level'}
-  //         reportingData={{}}
-  //         open
-  //       />
-  //     </Provider>
-  //   );
-  //   await wait();
-  //   expect(queryByText(i18n.runAiAssessment())).to.not.exist;
-  // });
+  it('does not show a button for running analysis if AI is not enabled for level', async () => {
+    stubFetchEvalStatusForUser({});
+    stubFetchEvalStatusForAll({});
+    stubFetchAiEvaluations({});
+    stubFetchTeacherEvaluations(noEvals);
+    stubFetchTourStatus({seen: true});
+
+    // stub out console.error using jest
+    const consoleError = jest.spyOn(console, 'error');
+
+    const {queryByText} = render(
+      <Provider store={store}>
+        <RubricContainer
+          rubric={defaultRubric}
+          studentLevelInfo={defaultStudentInfo}
+          teacherHasEnabledAi={false}
+          currentLevelName={'test_level'}
+          reportingData={{}}
+          open
+        />
+      </Provider>
+    );
+    await wait();
+    expect(queryByText(i18n.runAiAssessment())).to.not.exist;
+
+    // restore console.error
+    consoleError.mockRestore();
+  });
 
   it('shows status text when student has not attempted level', async () => {
     const userFetchStub = stubFetchEvalStatusForUser(notAttemptedJson);
@@ -848,6 +855,7 @@ describe('RubricContainer', () => {
     expect(newPosition).to.not.equal(initialPosition);
   });
 
+  // When not suppressed, this test produces the following console.errors:
   // Warning: An update to RubricContainer inside a test was not wrapped in act(...).
   // Warning: Can't perform a React state update on an unmounted component.
   // it('sends event when window is dragged', async function () {

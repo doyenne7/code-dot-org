@@ -74,6 +74,74 @@ window.Element.prototype.getClientRects = function () {
   return [{width: self.width(), height: self.height()}];
 };
 
+const SUPPRESSED_ERRORS = [
+  // Example error message:
+  //
+  //       Warning: An update to RubricContainer inside a test was not wrapped in act(...).
+  //
+  //       When testing, code that causes React state updates should be wrapped into act(...):
+  //
+  //       act(() => {
+  //         /* fire events that update state */
+  //       });
+  //       /* assert on the output */
+  //
+  //       This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+  //
+  // Unfortunately we sometimes get this message when rendering the initial component.
+  //
+  // Don't disable this one globally because it could represent a real problem.
+  // If you want you can suppress it for a specific test (see RubricContainerTest).
+  // 'not wrapped in act',
+
+  // Full error message:
+  //   "Warning: Can't perform a React state update on an unmounted component.
+  //   This is a no-op, but it indicates a memory leak in your application."
+  // this means you have called setState after your component has unmounted. according to
+  // https://reacttraining.com/blog/setting-state-on-unmounted-component,
+  // this probably does not actually mean you have a memory leak.
+  // Either way, the warning will be going away in react 18.
+  "Can't perform a React state update on an unmounted component.",
+
+  // we use jest-fetch-mock to mock fetch requests in unit tests, which uses
+  // cross-fetch, which in turn uses node-fetch. This error message comes from
+  // node-fetch, when we encounter calls like `fetch('/foo')` in unit tests.
+  // node-fetch maintainers say they won't fix this:
+  // https://github.com/node-fetch/node-fetch/issues/481 since this doesn't seem
+  // to prevent us from mocking these calls, it seems safe to ignore.
+  'Only absolute URLs are supported',
+];
+
+function getConsoleMessage(args) {
+  if (typeof args[0] === 'string') {
+    return args[0];
+  }
+  if (args[0] instanceof Error) {
+    return args[0].message;
+  }
+}
+
+// filter out unactionable error messages to keep them from cluttering our test output
+function suppressError(message) {
+  return SUPPRESSED_ERRORS.some(error => message.includes(error));
+}
+
+(() => {
+  const originalConsole = window.console;
+
+  window.console = {
+    ...window.console,
+
+    error: (...args) => {
+      const message = getConsoleMessage(args);
+      if (message && suppressError(message)) {
+        return true;
+      }
+      originalConsole.error(...args);
+    },
+  };
+})();
+
 global.$ = global.jQuery = $;
 global.IN_UNIT_TEST = true;
 global.TextEncoder = TextEncoder;
