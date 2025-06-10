@@ -24853,3 +24853,9 @@ en:
           description_short: ''
           description: ''
           student_description: ''
+        allthestudentthings:
+          lessons: {}
+          lesson_groups: {}
+        alltheteacherthings:
+          lessons: {}
+          lesson_groups: {}
