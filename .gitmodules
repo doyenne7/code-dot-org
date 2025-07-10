@@ -1,0 +1,3 @@
+[submodule "dashboard/config/curriculum"]
+	path = dashboard/config/curriculum
+	url = git@github.com:code-dot-org/levelbuilder-content-dev.git
