@@ -174,7 +174,6 @@ aws secretsmanager get-secret-value \\
   --runlist '$RUN_LIST' \\
   --chef-license accept-silent \\
   --json-attributes \$CHEF_CONFIG
-rm -f "\$CHEF_CONFIG"
 SH
 chmod +x $CHEF_CDO_APP
 # Run chef-client as root with SUDO_USER set to `ubuntu`.
