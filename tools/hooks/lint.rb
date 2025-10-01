@@ -58,7 +58,9 @@ end
 
 def run(cmd, working_dir)
   Dir.chdir working_dir
+  start_time = Time.now
   stdout, stderr, status = Open3.capture3(cmd)
+  puts "took #{(Time.now - start_time).round(2)} seconds to run Open3.capture3(#{cmd.dump})"
   return stdout, stderr, status
 end
 
