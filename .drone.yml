@@ -254,6 +254,17 @@ name: cache-staging-build-artifacts
 clone:
   disable: true
 
+services:
+  - name: ci-tests-mysql
+    image: mysql
+    ports:
+      - 8080
+    environment:
+      # TODO: GRANT SELECT ON dashboard_test.* TO 'readonly'@'localhost';
+      MYSQL_ALLOW_EMPTY_PASSWORD: yes
+      MYSQL_USER: readonly
+      MYSQL_PASSWORD: ''
+
 steps:
   - name: clone
     image: bitnamilegacy/git
@@ -282,7 +293,7 @@ steps:
     commands:
       - sudo chown -R ci:ci .
       - /entrypoint.sh docker/ci/scripts/prepare_ci_tests.sh
-      - mysqldump --all-databases > all_databases.sql
+      - mysqldump -uroot --all-databases > all_databases.sql
 
   # Optional optimization to reduce the size of the cache file we're about to
   # generate. We manually delete a few large directories created by the build
