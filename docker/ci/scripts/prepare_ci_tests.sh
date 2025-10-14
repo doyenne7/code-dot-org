@@ -45,7 +45,7 @@ build_dashboard: true
 build_pegasus: true
 cloudfront_key_pair_id: $CLOUDFRONT_KEY_PAIR_ID
 cloudfront_private_key: \"$CLOUDFRONT_PRIVATE_KEY\"
-dashboard_db_reader: \"mysql://readonly@localhost/dashboard_test\"
+dashboard_db_reader: \"mysql://readonly@ci-tests-mysql:8080/dashboard_test\"
 dashboard_enable_pegasus: true
 dashboard_workers: 5
 disable_all_eyes_running: true

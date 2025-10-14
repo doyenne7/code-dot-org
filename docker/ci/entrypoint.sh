@@ -13,8 +13,5 @@ sudo chown -R $USER:$GROUP \
 
 eval "$(rbenv init -)"
 
-# start mysql
-sudo service mysql start && mysql -V
-
 # execute original command
 exec "$@"
