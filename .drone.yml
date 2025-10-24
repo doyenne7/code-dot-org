@@ -31,7 +31,7 @@ steps:
         cat <<EOF
 
         Running on hostname: $hostname
-        
+
         To "ssh" into this drone instance, wait until the 'unit-tests' step starts and run:
         bin/drone/shell $hostname
 
@@ -39,11 +39,11 @@ steps:
         bin/drone/vscode $hostname
         EOF
 
-  # Restore the staging build we created in the `cache-staging-ci-build` pipeline
+  # Restore the staging build we created in the `cache-staging-build` pipeline
   - name: get-cached-staging-build
     image: plugins/s3-cache
     settings:
-      filename: cache-staging-ci-build-external-mysql.tar.gz
+      filename: cache-staging-ci-build.tar.gz
       endpoint: s3://cdo-drone
       restore: true
       debug: true
@@ -84,7 +84,7 @@ steps:
     pull: always
     environment:
       CI_JOB: 'unit_tests'
-      # Each Drone secret below must be explicitly written to locals.yml in /docker/ci/scripts/unit_tests.sh
+      # Each Drone secret below must be explicitly written to locals.yml in /docker/ci/scripts/prepare_ci_tests.sh
       CLOUDFRONT_KEY_PAIR_ID:
         from_secret: CLOUDFRONT_KEY_PAIR_ID
       CLOUDFRONT_PRIVATE_KEY:
@@ -105,7 +105,6 @@ trigger:
   branch:
     exclude:
       - "production"
-      - "test"
       - "levelbuilder"
   event:
     - pull_request
@@ -146,7 +145,7 @@ steps:
         cat <<EOF
 
         Running on hostname: $hostname
-        
+
         To "ssh" into this drone instance, wait until the 'ui-tests' step starts and run:
         bin/drone/shell $hostname
 
@@ -154,9 +153,14 @@ steps:
         bin/drone/vscode $hostname
         EOF
 
-  # Restore the staging build we created in the `cache-staging-ci-build` pipeline
+  # Restore the staging build we created in the `cache-staging-build` pipeline
   - name: get-cached-staging-build
     image: plugins/s3-cache
+    volumes:
+      # Even files cached with absolute paths will be restored into the
+      # workdir; so for this step, we mount the relevant volumes there, too.
+      - name: mysql
+        path: /drone/src/var/lib/mysql
     settings:
       filename: cache-staging-ci-build-external-mysql.tar.gz
       endpoint: s3://cdo-drone
@@ -200,7 +204,7 @@ steps:
     pull: always
     environment:
       CI_JOB: 'ui_tests'
-      # Each Drone secret below must be explicitly written to locals.yml in /docker/ci/scripts/ui_tests.sh
+      # Each Drone secret below must be explicitly written to locals.yml in /docker/ci/scripts/prepare_ci_tests.sh
       CLOUDFRONT_KEY_PAIR_ID:
         from_secret: CLOUDFRONT_KEY_PAIR_ID
       CLOUDFRONT_PRIVATE_KEY:
@@ -231,7 +235,6 @@ trigger:
   branch:
     exclude:
       - "production"
-      - "test"
       - "levelbuilder"
   event:
     - pull_request
@@ -249,7 +252,7 @@ trigger:
 # - A copy of the MySQL databases, to reduce seed time.
 kind: pipeline
 type: docker
-name: cache-staging-build-artifacts
+name: cache-staging-build
 
 clone:
   disable: true
@@ -295,22 +298,11 @@ steps:
       - /entrypoint.sh docker/ci/scripts/prepare_ci_tests.sh
       - mysqldump -uroot --all-databases > all_databases.sql
 
-  # Optional optimization to reduce the size of the cache file we're about to
-  # generate. We manually delete a few large directories created by the build
-  # process which are not necessary to actually run the tests; local caches,
-  # logs, node_modules, etc.
-  - name: sanitize-cache
-    image: codedotorg/cdo-ci:mysqlless
-    commands:
-      - rm -r ./.venv/ # 214M
-      - rm -r ./apps/.yarn/ # 358M
-      - rm -r ./dashboard/tmp/ # 494M
-      - rm -r ./frontend/node_modules/ # 1.9G (!!!)
-      - rm -r ./frontend/.yarn/ # necessary to remove node_modules
-      - rm -r ./frontend/*/*/node_modules/ # ~115M
-
   - name: cache-staging-ci-build
     image: plugins/s3-cache
+    volumes:
+      - name: mysql
+        path: /var/lib/mysql
     settings:
       filename: cache-staging-ci-build-external-mysql.tar.gz
       endpoint: s3://cdo-drone

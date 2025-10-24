@@ -16,7 +16,7 @@ export LD_LIBRARY_PATH=/usr/local/lib
 
 # Install in deployment mode, both to better mirror the test server and to make
 # caching easier.
-bundle config set deployment true
+bundle config set --local deployment 'true'
 bundle install --quiet
 
 # Disable Pegasus content based on the exit code of the rake task.
@@ -63,8 +63,7 @@ assets_s3_directory: assets_circle/$CI_BUILD_NUMBER
 files_s3_directory: files_circle/$CI_BUILD_NUMBER
 libraries_s3_directory: libraries_circle/$CI_BUILD_NUMBER
 sources_s3_directory: sources_circle/$CI_BUILD_NUMBER
-geocoder_redis_url: 'redis://ci-tests-redis:6379/0/geocoder'
-session_store_server: 'redis://ci-tests-redis:6379/0/session'
+redis_url: 'redis://ci-tests-redis:6379/0'
 no_https_store: true
 netsim_redis_groups:
 - master: redis://ci-tests-redis:6379
