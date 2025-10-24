@@ -45,7 +45,7 @@ build_dashboard: true
 build_pegasus: true
 cloudfront_key_pair_id: $CLOUDFRONT_KEY_PAIR_ID
 cloudfront_private_key: \"$CLOUDFRONT_PRIVATE_KEY\"
-db_writer: mysql://root@ci-tests-mysql:8080/
+db_writer: mysql://root@ci-tests-mysql:3306/
 dashboard_enable_pegasus: true
 dashboard_workers: 5
 disable_all_eyes_running: true
