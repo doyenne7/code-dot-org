@@ -105,10 +105,6 @@ module Cdo
       canonical_hostname('code.org')
     end
 
-    def hourofcode_hostname
-      canonical_hostname('hourofcode.com')
-    end
-
     def codeprojects_hostname
       return 'codeprojects.org' if rack_env?(:production)
       return "localhost.codeprojects.org" if rack_env?(:development) || ci_webserver?
@@ -165,6 +161,7 @@ module Cdo
       site_url('code.org', path, scheme, ge_region: ge_region)
     end
 
+    # TODO: Remove hourofcode_url usage and references after hourofcode.com is decommissioned.
     def hourofcode_url(path = '', scheme = '', locale: nil)
       if locale
         language = Cdo::I18n.available_languages_by_locale[locale.to_s]

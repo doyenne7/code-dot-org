@@ -51,15 +51,6 @@ module AWS
           bucket: 'cdo-logs',
           prefix: "#{ENV.fetch('RACK_ENV', nil)}-dashboard-cdn"
         }
-      },
-      hourofcode: {
-        aliases: [CDO.hourofcode_hostname],
-        origin: "#{ENV.fetch('RACK_ENV', nil)}-origin.hourofcode.com",
-        ssl_cert: 'hourofcode.com',
-        log: {
-          bucket: 'cdo-logs',
-          prefix: "#{ENV.fetch('RACK_ENV', nil)}-hourofcode-cdn"
-        }
       }
     }
 
@@ -132,7 +123,7 @@ module AWS
     end
 
     # Returns a CloudFront DistributionConfig in CloudFormation syntax.
-    # `app` is a symbol containing the app name (:pegasus, :dashboard or :hourofcode)
+    # `app` is a symbol containing the app name (:pegasus, :dashboard)
     def self.distribution_config(app, origin, aliases, ssl_cert = nil)
       # Add root-domain aliases to production environment stack.
       aliases += CONFIG[app][:aliases] if rack_env?(:production)
@@ -174,9 +165,8 @@ module AWS
         },
         Origins: [
           *HTTP_CACHE.keys.map do |app_name|
-            proxy = (app == :hourofcode) ? :pegasus : app
             {
-              Id: app_name == proxy ? 'cdo' : app_name,
+              Id: app_name == app ? 'cdo' : app_name,
               CustomOriginConfig: {
                 OriginProtocolPolicy: 'match-viewer',
                 OriginSSLProtocols: %w(TLSv1.2),
@@ -188,7 +178,7 @@ module AWS
                 Enabled: true,
                 OriginShieldRegion: {Ref: 'AWS::Region'}
               },
-              OriginCustomHeaders: app_name == proxy ? [] : [
+              OriginCustomHeaders: app_name == app ? [] : [
                 {
                   HeaderName: 'X-Cdo-Backend',
                   HeaderValue: app_name
@@ -245,7 +235,7 @@ module AWS
     end
 
     def self.get_app_config(app)
-      config = app == :hourofcode ? HTTP_CACHE[:pegasus] : HTTP_CACHE[app]
+      config = HTTP_CACHE[app]
       cloudfront = CONFIG[app]
       behaviors = config[:behaviors].map do |behavior|
         paths = behavior[:path]
