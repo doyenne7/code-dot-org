@@ -71,7 +71,7 @@ http {
    redirects.each do |site, domains| -%>
 
   server {
-    listen 80;
+    listen 80 reuseport;
     server_name <%=domains.join(' ')%>;
     return 301 https://<%=site%>$request_uri;
   }
@@ -95,7 +95,7 @@ http {
   }
   server {
     server_name ssl_proxy;
-    listen 443 ssl;
+    listen 443 ssl reuseport;
     <%= render 'nginx.erb', cookbook: 'ssl_certificate' %>
     location / {
       proxy_pass http://unix:<%= @run_dir %>/$upstream.sock;
