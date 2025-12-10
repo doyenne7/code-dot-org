@@ -3,6 +3,7 @@ import {GenericConfirmationDialogProps} from './GenericConfirmationDialog';
 import {GenericDialogProps} from './GenericDialog';
 import {GenericDropdownProps} from './GenericDropdown';
 import {GenericPromptProps} from './GenericPrompt';
+import {ImportFromBackpackDialogProps} from './ImportFromBackpackDialog';
 import {PendingDialogProps} from './PendingDialog';
 import {SkipDialogProps} from './SkipDialog';
 import {StartOverDialogProps} from './StartOverDialog';
@@ -16,6 +17,7 @@ export enum DialogType {
   Skip = 'Skip',
   StartOver = 'StartOver',
   PendingDialog = 'PendingDialog',
+  ImportFromBackpack = 'ImportFromBackpack',
 }
 
 export type DialogCloseActionType = 'cancel' | 'neutral' | 'confirm';
@@ -49,7 +51,8 @@ export type SpecificTypedDialogProps =
   | (StartOverDialogProps & {type: DialogType.StartOver})
   | (PendingDialogProps & {
       type: DialogType.PendingDialog;
-    });
+    })
+  | (ImportFromBackpackDialogProps & {type: DialogType.ImportFromBackpack});
 
 export type TypedDialogProps = SpecificTypedDialogProps & {
   throwOnCancel?: boolean;
@@ -63,4 +66,5 @@ export type AnyDialogType =
   | GenericPromptProps
   | SkipDialogProps
   | StartOverDialogProps
-  | PendingDialogProps;
+  | PendingDialogProps
+  | ImportFromBackpackDialogProps;
