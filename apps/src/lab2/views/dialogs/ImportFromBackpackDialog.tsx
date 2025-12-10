@@ -10,8 +10,11 @@ import FocusTrap from 'focus-trap-react';
 import React, {useMemo} from 'react';
 
 import {MultiFileSource} from '@cdo/apps/lab2/types';
+import {EVENTS} from '@cdo/apps/metrics/AnalyticsConstants';
 import BackpackClientApi from '@cdo/apps/sharedComponents/backpack/BackpackClientApi';
 import {useAppSelector} from '@cdo/apps/util/reduxHooks';
+
+import {sendLab2AnalyticsEvent} from '../../utils';
 
 import {useDialogControl} from './DialogControlContext';
 
@@ -49,7 +52,7 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
     React.useState<boolean>(false);
   const [newFileName, setNewFileName] = React.useState<string>('');
   const {theme} = useTheme();
-
+  const [isDeletePending, setIsDeletePending] = React.useState<boolean>(false);
   React.useEffect(() => {
     if (backpackApi) {
       backpackApi.getFileList(
@@ -69,7 +72,6 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
   }, [backpackApi]);
 
   const pending = backpackFiles === null && error === null;
-  console.log({pending});
   const errorMessage = useMemo(() => {
     if (error === ErrorType.FILE_LIST_FETCH) {
       return 'There was an error in getting the Backpack file list.';
@@ -87,13 +89,32 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
     : showDropdown
     ? 'Delete file from Backpack'
     : undefined;
-  const isNeutralDestructive = showDropdown;
   const showConfirmButton = !pending && !error && !noItems;
   const confirmText = isImportingDuplicateSupport
     ? `Import as ${newFileName}`
     : isImportingDuplicate
     ? 'Replace existing file'
     : 'Import to project';
+
+  const handleDelete = () => {
+    if (selectedFile) {
+      setIsDeletePending(true);
+      backpackApi.deleteFiles(
+        [selectedFile],
+        () => {
+          setIsDeletePending(false);
+          setError(`There was an error in deleting ${selectedFile}.`);
+        },
+        () => {
+          setIsDeletePending(false);
+          sendLab2AnalyticsEvent(EVENTS.CODEBRIDGE_DELETE_FROM_BACKPACK, {
+            fileType: selectedFile.split('.').pop()?.toLowerCase() || '',
+          });
+          closeDialog('neutral');
+        }
+      );
+    }
+  };
 
   return (
     <FocusTrap>
@@ -150,17 +171,26 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
               onClick={() => closeDialog('cancel')}
               className={genericModuleStyles.cancel}
               type="secondary"
-              //color={theme === 'Dark' ? 'white' : 'gray'}
+              color={theme === 'Dark' ? 'white' : 'gray'}
               text={'Cancel'}
             />
 
             <div className={genericModuleStyles.innerButtonContainer}>
-              {neutralText && (
+              {isImportingDuplicate && (
                 <Button
                   onClick={() => {}}
                   type="secondary"
-                  color={isNeutralDestructive ? 'destructive' : 'white'}
-                  text={neutralText}
+                  color={'white'}
+                  text={`Import as ${newFileName}`}
+                />
+              )}
+              {showDropdown && (
+                <Button
+                  onClick={handleDelete}
+                  type="secondary"
+                  color={'destructive'}
+                  text={`Delete file from Backpack`}
+                  isPending={isDeletePending}
                 />
               )}
               {showConfirmButton && (
