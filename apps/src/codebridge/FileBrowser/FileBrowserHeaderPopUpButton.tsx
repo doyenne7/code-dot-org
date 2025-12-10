@@ -23,7 +23,7 @@ export const FileBrowserHeaderPopUpButton = () => {
     config: {validMimeTypes, supportedFileTypes, editableFileTypes},
     levelProperties,
   } = useCodebridgeContext();
-  const {appName} = levelProperties;
+  const {appName, validationFile} = levelProperties;
   const isBlockedAbuse = useAppSelector(state => state.lab.isBlockedAbuse);
   const openNewFilePromptArgs = {
     folderId: DEFAULT_FOLDER_ID,
@@ -84,6 +84,7 @@ export const FileBrowserHeaderPopUpButton = () => {
             dialogControl.showDialog({
               type: DialogType.ImportFromBackpack,
               backpackApi,
+              validationFile,
             })
           }
         />
