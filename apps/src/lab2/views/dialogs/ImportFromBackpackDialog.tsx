@@ -77,7 +77,7 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
     if (backpackApi) {
       backpackApi.getFileList(
         // onError
-        () => setError(ErrorType.FILE_LIST_FETCH),
+        () => setError('There was an error in getting the Backpack file list.'),
         // onSuccess
         (files: string[]) => {
           const filesForDropdown = files.map(filename => ({
@@ -92,11 +92,6 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
   }, [backpackApi]);
 
   const pending = backpackFiles === null && error === null;
-  const errorMessage = useMemo(() => {
-    if (error === ErrorType.FILE_LIST_FETCH) {
-      return 'There was an error in getting the Backpack file list.';
-    }
-  }, [error]);
   const noItems = backpackFiles !== null && backpackFiles.length === 0;
   const showDropdown =
     !pending &&
@@ -132,8 +127,13 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
       successMetric: string,
       newFileName?: string
     ) => {
+      const resetConfirmPending = () => {
+        setIsConfirmPending(false);
+        setIsSecondaryConfirmPending(false);
+      };
       const response = await backpackApi.fetchFileResponse(selectedFileName);
       if (!response || response instanceof Error) {
+        resetConfirmPending();
         setError(`There was an error in getting ${selectedFileName}.`);
         return;
       }
@@ -149,6 +149,7 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
         try {
           await HttpClient.put(uploadUrl, blob);
         } catch (error) {
+          resetConfirmPending();
           setError(`There was an error in getting ${selectedFileName}.`);
           return;
         }
@@ -177,8 +178,7 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
       sendLab2AnalyticsEvent(successMetric, {
         fileType: newFileName?.split('.').pop()?.toLowerCase() || '',
       });
-      setIsSecondaryConfirmPending(false);
-      setIsConfirmPending(false);
+      resetConfirmPending();
       closeDialog('confirm');
     },
     [backpackApi, channelId, closeDialog, dispatch, projectFiles]
@@ -302,9 +302,7 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
             />
           </div>
         )}
-        {errorMessage /* todo: styling */ && (
-          <BodyTwoText>{errorMessage}</BodyTwoText>
-        )}
+        {error /* todo: styling */ && <BodyTwoText>{error}</BodyTwoText>}
         {noItems && (
           <BodyTwoText>
             Files saved to your Backpack will appear here.
