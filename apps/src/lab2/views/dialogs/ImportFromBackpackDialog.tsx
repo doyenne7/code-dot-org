@@ -69,6 +69,8 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
   const [isDeletePending, setIsDeletePending] = React.useState<boolean>(false);
   const [isConfirmPending, setIsConfirmPending] =
     React.useState<boolean>(false);
+  const [isSecondaryConfirmPending, setIsSecondaryConfirmPending] =
+    React.useState<boolean>(false);
   const dispatch = useAppDispatch();
 
   useEffect(() => {
@@ -175,6 +177,7 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
       sendLab2AnalyticsEvent(successMetric, {
         fileType: newFileName?.split('.').pop()?.toLowerCase() || '',
       });
+      setIsSecondaryConfirmPending(false);
       setIsConfirmPending(false);
       closeDialog('confirm');
     },
@@ -228,28 +231,37 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
     if (!selectedFile) {
       return;
     }
+    setIsConfirmPending(true);
     fetchFileContentAndImport(
       selectedFile,
       EVENTS.CODEBRIDGE_IMPORT_FROM_BACKPACK_REPLACE
     );
   }, [selectedFile, fetchFileContentAndImport]);
 
-  const handleImportWithNewName = useCallback(() => {
-    if (!selectedFile) {
-      return;
-    }
-    fetchFileContentAndImport(
-      selectedFile,
-      EVENTS.CODEBRIDGE_IMPORT_FROM_BACKPACK_NEW,
-      newFileName
-    );
-  }, [selectedFile, newFileName, fetchFileContentAndImport]);
+  const handleImportWithNewName = useCallback(
+    (isSecondaryConfirm: boolean) => {
+      if (!selectedFile) {
+        return;
+      }
+      if (isSecondaryConfirm) {
+        setIsSecondaryConfirmPending(true);
+      } else {
+        setIsConfirmPending(true);
+      }
+      fetchFileContentAndImport(
+        selectedFile,
+        EVENTS.CODEBRIDGE_IMPORT_FROM_BACKPACK_NEW,
+        newFileName
+      );
+    },
+    [selectedFile, newFileName, fetchFileContentAndImport]
+  );
 
   const {confirmText, confirmCallback} = useMemo(() => {
     if (isImportingDuplicateSupport) {
       return {
         confirmText: `Import as ${newFileName}`,
-        confirmCallback: handleImportWithNewName,
+        confirmCallback: () => handleImportWithNewName(false),
       };
     } else if (isImportingDuplicate) {
       return {
@@ -333,10 +345,11 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
             <div className={genericModuleStyles.innerButtonContainer}>
               {isImportingDuplicate && (
                 <Button
-                  onClick={handleImportWithNewName}
+                  onClick={() => handleImportWithNewName(true)}
                   type="secondary"
                   color={'white'}
                   text={`Import as ${newFileName}`}
+                  isPending={isSecondaryConfirmPending}
                 />
               )}
               {showDropdown && (
