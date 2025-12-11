@@ -9,7 +9,7 @@ import {
 import FocusTrap from 'focus-trap-react';
 import React, {useCallback, useEffect, useMemo} from 'react';
 
-import {MultiFileSource, ProjectFile} from '@cdo/apps/lab2/types';
+import {MultiFileSource} from '@cdo/apps/lab2/types';
 import {EVENTS} from '@cdo/apps/metrics/AnalyticsConstants';
 import BackpackClientApi from '@cdo/apps/sharedComponents/backpack/BackpackClientApi';
 import {useAppDispatch, useAppSelector} from '@cdo/apps/util/reduxHooks';
@@ -20,10 +20,7 @@ import {
 } from '../../redux/lab2ProjectReduxThunks';
 import {sendLab2AnalyticsEvent} from '../../utils';
 
-import {
-  fetchFileContentAndImport,
-  validateBackpackFileName,
-} from './backpackDialogHelpers';
+import {fetchFileContentAndImport} from './backpackDialogHelpers';
 import {useDialogControl} from './DialogControlContext';
 
 import genericModuleStyles from './generic-dialog.module.scss';
@@ -31,12 +28,15 @@ import moduleStyles from './import-from-backpack-dialog.module.scss';
 
 export interface ImportFromBackpackDialogProps {
   backpackApi: BackpackClientApi;
-  validationFile?: ProjectFile;
+  validateBackpackFileName: (fileName: string) => {
+    isSupportFileName: boolean;
+    newFileName: string;
+  };
 }
 
 const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
   backpackApi,
-  validationFile,
+  validateBackpackFileName,
 }) => {
   const projectFiles = useAppSelector(
     state => (state.lab2Project.projectSources?.source as MultiFileSource).files
@@ -149,11 +149,8 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
       return;
     }
     setIsConfirmPending(true);
-    const {isSupportFileName, newFileName} = validateBackpackFileName(
-      selectedFile,
-      projectFiles,
-      validationFile
-    );
+    const {isSupportFileName, newFileName} =
+      validateBackpackFileName(selectedFile);
     if (isSupportFileName) {
       setNewFileName(newFileName);
       setIsImportingDuplicateSupport(true);
@@ -170,7 +167,7 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
       EVENTS.CODEBRIDGE_IMPORT_FROM_BACKPACK_NEW,
       selectedFile
     );
-  }, [selectedFile, projectFiles, validationFile, importToBackpack]);
+  }, [selectedFile, validateBackpackFileName, importToBackpack]);
 
   const handleImportReplacingFile = useCallback(() => {
     if (!selectedFile) {

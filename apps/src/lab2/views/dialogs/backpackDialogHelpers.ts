@@ -1,43 +1,10 @@
-import {
-  DuplicateFileError,
-  getFileNameWithNumberSuffix,
-  isDuplicateFileName,
-  ProjectFile,
-} from '@cdo/apps/codebridge';
+import {ProjectFile} from '@cdo/apps/codebridge';
 import {DEFAULT_FOLDER_ID} from '@cdo/apps/codebridge/constants';
 import BackpackClientApi from '@cdo/apps/sharedComponents/backpack/BackpackClientApi';
 import HttpClient from '@cdo/apps/util/HttpClient';
 import {createUuid} from '@cdo/apps/utils';
 
 import {sendLab2AnalyticsEvent} from '../../utils';
-
-export function validateBackpackFileName(
-  selectedFile: string,
-  projectFiles: Record<string, ProjectFile>,
-  validationFile?: ProjectFile
-) {
-  let isDuplicateName = isDuplicateFileName({
-    fileName: selectedFile,
-    folderId: DEFAULT_FOLDER_ID,
-    projectFiles,
-    isStartMode: false,
-    validationFile,
-  });
-  const isSupportFileName =
-    isDuplicateName === DuplicateFileError.DUPLICATE_SUPPORT_FILE;
-  let newFileName = selectedFile;
-  while (isDuplicateName) {
-    newFileName = getFileNameWithNumberSuffix(newFileName);
-    isDuplicateName = isDuplicateFileName({
-      fileName: newFileName,
-      folderId: DEFAULT_FOLDER_ID,
-      projectFiles,
-      isStartMode: false,
-      validationFile,
-    });
-  }
-  return {isSupportFileName, newFileName};
-}
 
 export async function fetchFileContentAndImport(
   backpackApi: BackpackClientApi,
