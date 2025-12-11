@@ -31,10 +31,7 @@ import {sendLab2AnalyticsEvent} from '../../utils';
 import {useDialogControl} from './DialogControlContext';
 
 import genericModuleStyles from './generic-dialog.module.scss';
-
-enum ErrorType {
-  FILE_LIST_FETCH = 'FILE_LIST_FETCH',
-}
+import moduleStyles from './import-from-backpack-dialog.module.scss';
 
 export interface ImportFromBackpackDialogProps {
   backpackApi: BackpackClientApi;
@@ -66,7 +63,8 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
     React.useState<boolean>(false);
   const [newFileName, setNewFileName] = React.useState<string>('');
   const {theme} = useTheme();
-  const [isDeletePending, setIsDeletePending] = React.useState<boolean>(false);
+  const [showDeleteConfirmation, setShowDeleteConfirmation] =
+    React.useState<boolean>(false);
   const [isConfirmPending, setIsConfirmPending] =
     React.useState<boolean>(false);
   const [isSecondaryConfirmPending, setIsSecondaryConfirmPending] =
@@ -98,20 +96,23 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
     !error &&
     !noItems &&
     !isImportingDuplicate &&
-    !isImportingDuplicateSupport;
+    !isImportingDuplicateSupport &&
+    !showDeleteConfirmation;
   const showConfirmButton = !pending && !error && !noItems;
+
+  // TODO: confirm delete before deleting.
 
   const handleDelete = useCallback(() => {
     if (selectedFile) {
-      setIsDeletePending(true);
+      setIsConfirmPending(true);
       backpackApi.deleteFiles(
         [selectedFile],
         () => {
-          setIsDeletePending(false);
+          setIsConfirmPending(false);
           setError(`There was an error in deleting ${selectedFile}.`);
         },
         () => {
-          setIsDeletePending(false);
+          setIsConfirmPending(false);
           sendLab2AnalyticsEvent(EVENTS.CODEBRIDGE_DELETE_FROM_BACKPACK, {
             fileType: selectedFile.split('.').pop()?.toLowerCase() || '',
           });
@@ -257,7 +258,14 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
     [selectedFile, newFileName, fetchFileContentAndImport]
   );
 
-  const {confirmText, confirmCallback} = useMemo(() => {
+  const {confirmText, confirmCallback, isConfirmDestructive} = useMemo(() => {
+    if (showDeleteConfirmation) {
+      return {
+        confirmText: 'Delete',
+        confirmCallback: handleDelete,
+        isConfirmDestructive: true,
+      };
+    }
     if (isImportingDuplicateSupport) {
       return {
         confirmText: `Import as ${newFileName}`,
@@ -275,12 +283,38 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
       };
     }
   }, [
+    showDeleteConfirmation,
     isImportingDuplicateSupport,
     isImportingDuplicate,
+    handleDelete,
     newFileName,
     handleImportWithNewName,
     handleImportReplacingFile,
     handleImportWithValidation,
+  ]);
+
+  const bodyMessage = useMemo(() => {
+    if (error) {
+      return undefined;
+    } else if (showDeleteConfirmation) {
+      return `You are about to delete ${selectedFile} from your Backpack.`;
+    } else if (isImportingDuplicate) {
+      return ` Would you like to replace the current file with this file or import
+            this file as ${newFileName}?`;
+    } else if (isImportingDuplicateSupport) {
+      return `This file already exists in the level's support code. Would you like
+            to import it as ${newFileName}?`;
+    } else if (noItems) {
+      return 'Files saved to your Backpack will appear here.';
+    }
+  }, [
+    error,
+    isImportingDuplicate,
+    isImportingDuplicateSupport,
+    newFileName,
+    noItems,
+    selectedFile,
+    showDeleteConfirmation,
   ]);
 
   return (
@@ -291,7 +325,11 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
         aria-modal="true"
       >
         <div>
-          <Heading3>Import from Backpack</Heading3>
+          <Heading3>
+            {showDeleteConfirmation
+              ? 'Delete from Backpack'
+              : 'Import from Backpack'}
+          </Heading3>
         </div>
         {pending && (
           <div className={genericModuleStyles.spinnerContainer}>
@@ -302,25 +340,17 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
             />
           </div>
         )}
-        {error /* todo: styling */ && <BodyTwoText>{error}</BodyTwoText>}
-        {noItems && (
-          <BodyTwoText>
-            Files saved to your Backpack will appear here.
+        {error && (
+          <BodyTwoText className={moduleStyles.errorMessage}>
+            <FontAwesomeV6Icon
+              iconName="circle-exclamation"
+              iconStyle="regular"
+              className={moduleStyles.alertIcon}
+            />{' '}
+            {error} Close this window and try again.
           </BodyTwoText>
         )}
-        {isImportingDuplicate && (
-          <BodyTwoText>
-            Would you like to replace the current file with this file or import
-            this file as {newFileName}?
-          </BodyTwoText>
-        )}
-
-        {isImportingDuplicateSupport && (
-          <BodyTwoText>
-            This file already exists in the level's support code. Would you like
-            to import it as {newFileName}?
-          </BodyTwoText>
-        )}
+        {bodyMessage && <BodyTwoText>{bodyMessage}</BodyTwoText>}
         {showDropdown && backpackFiles && (
           <SimpleDropdown
             name="import-backpack-file-dropdown"
@@ -332,16 +362,18 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
         )}
         <div className={genericModuleStyles.buttonContainer}>
           <div className={genericModuleStyles.outerButtonContainer}>
-            <Button
-              onClick={() => closeDialog('cancel')}
-              className={genericModuleStyles.cancel}
-              type="secondary"
-              color={theme === 'Dark' ? 'white' : 'gray'}
-              text={'Cancel'}
-            />
+            {!error && (
+              <Button
+                onClick={() => closeDialog('cancel')}
+                className={genericModuleStyles.cancel}
+                type="secondary"
+                color={theme === 'Dark' ? 'white' : 'gray'}
+                text={'Cancel'}
+              />
+            )}
 
             <div className={genericModuleStyles.innerButtonContainer}>
-              {isImportingDuplicate && (
+              {!error && isImportingDuplicate && (
                 <Button
                   onClick={() => handleImportWithNewName(true)}
                   type="secondary"
@@ -352,11 +384,10 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
               )}
               {showDropdown && (
                 <Button
-                  onClick={handleDelete}
+                  onClick={() => setShowDeleteConfirmation(true)}
                   type="secondary"
                   color={'destructive'}
                   text={`Delete file from Backpack`}
-                  isPending={isDeletePending}
                 />
               )}
               {showConfirmButton && (
@@ -370,6 +401,14 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
                 />
               )}
             </div>
+            {error && (
+              <Button
+                onClick={() => closeDialog('confirm')}
+                type="primary"
+                color={isConfirmDestructive ? 'destructive' : 'purple'}
+                text={'OK'}
+              />
+            )}
           </div>
         </div>
       </div>
