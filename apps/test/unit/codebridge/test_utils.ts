@@ -1,6 +1,5 @@
 import {CodebridgeContextType} from '@cdo/apps/codebridge';
-import {DialogControlInterface} from '@cdo/apps/lab2/views/dialogs';
-import {GenericPromptProps} from '@cdo/apps/lab2/views/dialogs/GenericPrompt';
+import {DialogControlInterface, DialogType} from '@cdo/apps/lab2/views/dialogs';
 import BackpackClientApi from '@cdo/apps/sharedComponents/backpack/BackpackClientApi';
 
 import {smallProject} from './test-files';
@@ -8,13 +7,20 @@ import {smallProject} from './test-files';
 export const getDialogControlMock = (
   dialogInput: string
 ): Pick<DialogControlInterface, 'showDialog'> => ({
-  showDialog: ({validateInput}: GenericPromptProps) => {
-    const error = validateInput?.(dialogInput);
-    if (error) {
-      return Promise.resolve({type: 'cancel', args: error});
-    } else {
-      return Promise.resolve({type: 'confirm', args: dialogInput});
+  showDialog: args => {
+    if (
+      args &&
+      args.type === DialogType.GenericPrompt &&
+      'validateInput' in args
+    ) {
+      const error = args.validateInput?.(dialogInput);
+      if (error) {
+        return Promise.resolve({type: 'cancel', args: error});
+      } else {
+        return Promise.resolve({type: 'confirm', args: dialogInput});
+      }
     }
+    return Promise.resolve({type: 'cancel'});
   },
 });
 

@@ -32,8 +32,6 @@ import moduleStyles from './import-from-backpack-dialog.module.scss';
 export interface ImportFromBackpackDialogProps {
   backpackApi: BackpackClientApi;
   validationFile?: ProjectFile;
-  // TODO: figure out workaround for this type error?
-  handleCancel?: () => void;
 }
 
 const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
