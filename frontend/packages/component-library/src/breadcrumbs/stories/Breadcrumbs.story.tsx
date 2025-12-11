@@ -1,4 +1,4 @@
-import {Meta, StoryObj} from '@storybook/react-webpack5';
+import {Meta, StoryObj} from '@storybook/react-vite';
 import {within, expect} from 'storybook/test';
 
 import FontAwesomeV6Icon from '@/fontAwesomeV6Icon';
