@@ -9,18 +9,10 @@ import {
 import FocusTrap from 'focus-trap-react';
 import React, {useCallback, useEffect, useMemo} from 'react';
 
-import {DEFAULT_FOLDER_ID} from '@cdo/apps/codebridge/constants';
-import {
-  DuplicateFileError,
-  getFileNameWithNumberSuffix,
-  isDuplicateFileName,
-} from '@cdo/apps/codebridge/utils';
 import {MultiFileSource, ProjectFile} from '@cdo/apps/lab2/types';
 import {EVENTS} from '@cdo/apps/metrics/AnalyticsConstants';
 import BackpackClientApi from '@cdo/apps/sharedComponents/backpack/BackpackClientApi';
-import HttpClient from '@cdo/apps/util/HttpClient';
 import {useAppDispatch, useAppSelector} from '@cdo/apps/util/reduxHooks';
-import {createUuid} from '@cdo/apps/utils';
 
 import {
   createNewFileThunk,
@@ -28,6 +20,10 @@ import {
 } from '../../redux/lab2ProjectReduxThunks';
 import {sendLab2AnalyticsEvent} from '../../utils';
 
+import {
+  fetchFileContentAndImport,
+  validateBackpackFileName,
+} from './backpackDialogHelpers';
 import {useDialogControl} from './DialogControlContext';
 
 import genericModuleStyles from './generic-dialog.module.scss';
@@ -89,18 +85,16 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
     }
   }, [backpackApi]);
 
-  const pending = backpackFiles === null && error === null;
+  const fileListPending = backpackFiles === null && error === null;
   const noItems = backpackFiles !== null && backpackFiles.length === 0;
   const showDropdown =
-    !pending &&
+    !fileListPending &&
     !error &&
     !noItems &&
     !isImportingDuplicate &&
     !isImportingDuplicateSupport &&
     !showDeleteConfirmation;
-  const showConfirmButton = !pending && !error && !noItems;
-
-  // TODO: confirm delete before deleting.
+  const showConfirmButton = !fileListPending && !error && !noItems;
 
   const handleDelete = useCallback(() => {
     if (selectedFile) {
@@ -122,65 +116,32 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
     }
   }, [backpackApi, closeDialog, selectedFile]);
 
-  const fetchFileContentAndImport = useCallback(
-    async (
-      selectedFileName: string,
-      successMetric: string,
-      newFileName?: string
-    ) => {
-      const resetConfirmPending = () => {
+  const importToBackpack = useCallback(
+    (selectedFileName: string, successMetric: string, newFileName?: string) => {
+      const onError = (errorMessage: string) => {
         setIsConfirmPending(false);
         setIsSecondaryConfirmPending(false);
+        setError(errorMessage);
       };
-      const response = await backpackApi.fetchFileResponse(selectedFileName);
-      if (!response || response instanceof Error) {
-        resetConfirmPending();
-        setError(`There was an error in getting ${selectedFileName}.`);
-        return;
-      }
-      let fileContent = '';
-      let url: string | undefined = undefined;
-      if (response?.headers.get('Content-Type')?.startsWith('image/')) {
-        // Handle image file content as a blob, and upload as an asset.
-        // Store the url as the new file contents.
-        const blob = await response.blob();
-        const uuid = createUuid();
-        const fileType = selectedFileName.split('.').pop();
-        const uploadUrl = `/v3/assets/${channelId}/${uuid}.${fileType}`;
-        try {
-          await HttpClient.put(uploadUrl, blob);
-        } catch (error) {
-          resetConfirmPending();
-          setError(`There was an error in getting ${selectedFileName}.`);
-          return;
-        }
-        url = uploadUrl;
-      } else {
-        fileContent = await response.text();
-      }
-      if (newFileName) {
-        dispatch(
-          createNewFileThunk({
-            fileName: newFileName,
-            contents: fileContent,
-            url,
-          })
-        );
-      } else {
-        const fileId = Object.keys(projectFiles).find(
-          id =>
-            projectFiles[id].name === selectedFileName &&
-            projectFiles[id].folderId === DEFAULT_FOLDER_ID
-        );
-        if (fileId) {
-          dispatch(saveFileThunk({fileId, contents: fileContent, url}));
-        }
-      }
-      sendLab2AnalyticsEvent(successMetric, {
-        fileType: newFileName?.split('.').pop()?.toLowerCase() || '',
-      });
-      resetConfirmPending();
-      closeDialog('confirm');
+      const onSuccess = () => {
+        setIsConfirmPending(false);
+        setIsSecondaryConfirmPending(false);
+        closeDialog('confirm');
+      };
+      fetchFileContentAndImport(
+        backpackApi,
+        (args: {fileName: string; contents: string; url?: string}) =>
+          dispatch(createNewFileThunk(args)),
+        (args: {fileId: string; contents: string; url?: string}) =>
+          dispatch(saveFileThunk(args)),
+        projectFiles,
+        channelId,
+        selectedFileName,
+        successMetric,
+        onSuccess,
+        onError,
+        newFileName
+      );
     },
     [backpackApi, channelId, closeDialog, dispatch, projectFiles]
   );
@@ -190,26 +151,11 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
       return;
     }
     setIsConfirmPending(true);
-    let isDuplicateName = isDuplicateFileName({
-      fileName: selectedFile,
-      folderId: DEFAULT_FOLDER_ID,
+    const {isSupportFileName, newFileName} = validateBackpackFileName(
+      selectedFile,
       projectFiles,
-      isStartMode: false,
-      validationFile,
-    });
-    const isSupportFileName =
-      isDuplicateName === DuplicateFileError.DUPLICATE_SUPPORT_FILE;
-    let newFileName = selectedFile;
-    while (isDuplicateName) {
-      newFileName = getFileNameWithNumberSuffix(newFileName);
-      isDuplicateName = isDuplicateFileName({
-        fileName: newFileName,
-        folderId: DEFAULT_FOLDER_ID,
-        projectFiles,
-        isStartMode: false,
-        validationFile,
-      });
-    }
+      validationFile
+    );
     if (isSupportFileName) {
       setNewFileName(newFileName);
       setIsImportingDuplicateSupport(true);
@@ -221,23 +167,23 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
       setIsConfirmPending(false);
       return;
     }
-    fetchFileContentAndImport(
+    importToBackpack(
       selectedFile,
       EVENTS.CODEBRIDGE_IMPORT_FROM_BACKPACK_NEW,
       selectedFile
     );
-  }, [selectedFile, projectFiles, validationFile, fetchFileContentAndImport]);
+  }, [selectedFile, projectFiles, validationFile, importToBackpack]);
 
   const handleImportReplacingFile = useCallback(() => {
     if (!selectedFile) {
       return;
     }
     setIsConfirmPending(true);
-    fetchFileContentAndImport(
+    importToBackpack(
       selectedFile,
       EVENTS.CODEBRIDGE_IMPORT_FROM_BACKPACK_REPLACE
     );
-  }, [selectedFile, fetchFileContentAndImport]);
+  }, [selectedFile, importToBackpack]);
 
   const handleImportWithNewName = useCallback(
     (isSecondaryConfirm: boolean) => {
@@ -249,13 +195,13 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
       } else {
         setIsConfirmPending(true);
       }
-      fetchFileContentAndImport(
+      importToBackpack(
         selectedFile,
         EVENTS.CODEBRIDGE_IMPORT_FROM_BACKPACK_NEW,
         newFileName
       );
     },
-    [selectedFile, newFileName, fetchFileContentAndImport]
+    [selectedFile, newFileName, importToBackpack]
   );
 
   const {confirmText, confirmCallback, isConfirmDestructive} = useMemo(() => {
@@ -331,7 +277,7 @@ const ImportFromBackpackDialog: React.FC<ImportFromBackpackDialogProps> = ({
               : 'Import from Backpack'}
           </Heading3>
         </div>
-        {pending && (
+        {fileListPending && (
           <div className={genericModuleStyles.spinnerContainer}>
             <FontAwesomeV6Icon
               iconName="spinner"
