@@ -872,10 +872,13 @@ StudioApp.prototype.getCode = function (opt_showHidden) {
   if (!this.editCode) {
     return Blockly.getWorkspaceCode(opt_showHidden);
   }
+
   if (this.hideSource) {
     return this.startBlocks_;
-  } else {
+  } else if (this.editor) {
     return this.editor.getValue();
+  } else {
+    return '';
   }
 };
 
