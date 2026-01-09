@@ -85,6 +85,7 @@
   },
   "dependencies": {
     "@code-dot-org/api": "workspace:*",
+    "@code-dot-org/audio": "workspace:*",
     "@code-dot-org/blockly-workspace": "workspace:*",
     "@code-dot-org/component-library": "workspace:*",
     "@code-dot-org/fonts": "workspace:*",
@@ -100,7 +101,8 @@
     "qrcode.react": "^4.2.0",
     "query-string": "^9.2.2",
     "react-focus-lock": "^2.13.6",
-    "react-redux": "^9.2.0"
+    "react-redux": "^9.2.0",
+    "react-string-replace": "^1.1.1"
   },
   "devDependencies": {
     "@code-dot-org/changelogs": "workspace:*",
