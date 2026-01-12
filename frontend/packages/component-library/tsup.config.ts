@@ -20,7 +20,16 @@ function createConfig(format: 'cjs' | 'esm'): Options {
     outDir: `dist/${format}`,
     target: 'es2019',
     format: [format],
-    external: ['./index.css'],
+    // Externalize peer dependencies to avoid bundling them - the consuming app provides these
+    // './index.css' is externalized so consuming apps can handle CSS imports via their bundler
+    // Note: This package has no @code-dot-org/* runtime dependencies, so no need to externalize them
+    external: [
+      './index.css',
+      'react',
+      'react-dom',
+      'react/jsx-runtime',
+      'classnames',
+    ],
     dts: false, // See typescript generator below
     splitting: false,
     async onSuccess() {
